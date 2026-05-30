@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RLMF — Robot Locomotion & Morphology Framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ── Reset & Root ─────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0a0a0b;
+    --bg2:      #111113;
+    --bg3:      #18181c;
+    --bg4:      #1e1e24;
+    --border:   #2a2a35;
+    --border2:  #38383f;
+    --text:     #e8e6f0;
+    --muted:    #7a7890;
+    --dim:      #4a4860;
+    --accent:   #7c5cfc;
+    --accent2:  #a06af8;
+    --green:    #1de9a0;
+    --amber:    #f5a623;
+    --red:      #ff5f6d;
+    --teal:     #0dd8e0;
+    --mono:     'Space Mono', monospace;
+    --display:  'Syne', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--display);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Noise texture overlay ────────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: .4;
+  }
+
+  /* ── Grid overlay ─────────────────────────────────────────────────── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(124,92,252,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,92,252,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ── Nav ──────────────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 900;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    background: rgba(10,10,11,.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent2);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+
+  .nav-links {
+    display: flex; gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links a.active { color: var(--accent2); }
+
+  .nav-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    background: rgba(124,92,252,.15);
+    border: 1px solid rgba(124,92,252,.3);
+    border-radius: 3px;
+    color: var(--accent2);
+    letter-spacing: .08em;
+  }
+
+  /* ── Hero ─────────────────────────────────────────────────────────── */
+  .hero {
+    padding: 140px 2rem 60px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 6vw, 5rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent2);
+  }
+
+  .hero-sub {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-code {
+    display: inline-block;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem 1.6rem;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-code .kw  { color: var(--accent2); }
+  .hero-code .fn  { color: var(--green); }
+  .hero-code .str { color: var(--amber); }
+  .hero-code .cm  { color: var(--dim); }
+
+  .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.4rem;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all .2s;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent2); }
+
+  /* ── Section ──────────────────────────────────────────────────────── */
+  section {
+    padding: 4rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    scroll-margin-top: 70px;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: .8rem;
+  }
+
+  .section-title {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-bottom: .5rem;
+  }
+
+  .section-sub {
+    color: var(--muted);
+    margin-bottom: 2.5rem;
+    max-width: 500px;
+  }
+
+  /* ── Divider ──────────────────────────────────────────────────────── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0;
+  }
+
+  /* ── Simulator Panel ──────────────────────────────────────────────── */
+  .sim-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr 220px;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: .6rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dot { width:8px; height:8px; border-radius:50%; }
+  .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-amber { background: var(--amber); }
+  .dot-dim   { background: var(--dim); }
+
+  /* Robot selector */
+  .robot-list { padding: .5rem; display: flex; flex-direction: column; gap: 4px; }
+
+  .robot-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all .15s;
+  }
+  .robot-item:hover { background: var(--bg3); }
+  .robot-item.active {
+    background: rgba(124,92,252,.1);
+    border-color: rgba(124,92,252,.35);
+  }
+
+  .robot-emoji { font-size: 20px; flex-shrink: 0; }
+
+  .robot-info { flex: 1; min-width: 0; }
+  .robot-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .robot-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+  /* Gait selector */
+  .gait-grid { padding: .5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .gait-btn {
+    padding: 8px 6px; text-align: center;
+    border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    transition: all .15s;
+  }
+  .gait-btn:hover { border-color: var(--border2); color: var(--text); }
+  .gait-btn.active {
+    background: rgba(124,92,252,.12);
+    border-color: var(--accent);
+    color: var(--accent2);
+  }
+
+  /* Action buttons */
+  .action-list { padding: .5rem; display: flex; flex-direction: column; gap: 4px; }
+  .action-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px;
+    border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: .04em;
+    transition: all .15s;
+    text-align: left; width: 100%;
+  }
+  .action-btn:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+  .action-btn:active { transform: scale(.98); }
+  .action-icon { font-size: 14px; }
+
+  /* Canvas */
+  .canvas-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .canvas-toolbar {
+    padding: .5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .canvas-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    display: flex; align-items: center; gap: .6rem;
+  }
+
+  .status-pulse {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--dim);
+    transition: all .3s;
+  }
+  .status-pulse.alive {
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse-glow 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%,100% { box-shadow: 0 0 4px var(--green); }
+    50%      { box-shadow: 0 0 12px var(--green); }
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    background: transparent;
+  }
+
+  /* Metrics */
+  .metrics-grid { padding: .5rem; display: flex; flex-direction: column; gap: 4px; }
+
+  .metric-item {
+    padding: 10px 12px;
+    background: var(--bg3);
+    border-radius: 7px;
+  }
+
+  .metric-label { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; letter-spacing: .08em; }
+  .metric-value { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .metric-unit  { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .stability-bar {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border);
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .stability-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .5s, background .5s;
+  }
+
+  /* Log */
+  .log-panel {
+    margin-top: 1rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .log-body {
+    padding: .5rem;
+    height: 90px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .log-line {
+    display: flex; gap: .8rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 1px;
+  }
+  .log-line:last-child { background: rgba(124,92,252,.06); }
+  .log-ts  { color: var(--dim); flex-shrink: 0; }
+  .log-msg { color: var(--text); }
+  .log-ok  { color: var(--green); }
+
+  /* ── Custom Builder ───────────────────────────────────────────────── */
+  .builder-layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .builder-form { display: flex; flex-direction: column; gap: 1rem; }
+
+  .form-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .form-card-header {
+    padding: .7rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+
+  .form-body { padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  .field label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .field input, .field select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    transition: border .2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field input[type=range] {
+    padding: 4px 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+
+  .range-labels {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 10px; color: var(--dim);
+  }
+
+  .joint-list { display: flex; flex-direction: column; gap: .5rem; }
+
+  .joint-row {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: .6rem .8rem;
+  }
+
+  .joint-row-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: .5rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .joint-ranges { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+
+  .remove-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--dim); font-size: 14px; padding: 2px 4px;
+    transition: color .15s; border-radius: 3px;
+    line-height: 1;
+  }
+  .remove-btn:hover { color: var(--red); background: rgba(255,95,109,.1); }
+
+  .add-joint-btn {
+    background: rgba(124,92,252,.08);
+    border: 1px dashed rgba(124,92,252,.3);
+    border-radius: 6px;
+    padding: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    cursor: pointer;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    transition: all .15s;
+    width: 100%;
+  }
+  .add-joint-btn:hover { background: rgba(124,92,252,.15); border-color: var(--accent); }
+
+  /* Preview right side */
+  .builder-preview { display: flex; flex-direction: column; gap: 1rem; }
+
+  .yaml-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .yaml-header {
+    padding: .6rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .yaml-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+
+  pre#yamlOutput {
+    padding: 1rem 1.2rem;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text);
+    overflow-x: auto;
+    max-height: 320px;
+    overflow-y: auto;
+    white-space: pre;
+  }
+
+  .yaml-key    { color: var(--accent2); }
+  .yaml-val    { color: var(--green); }
+  .yaml-num    { color: var(--amber); }
+  .yaml-str    { color: var(--teal); }
+  .yaml-com    { color: var(--dim); }
+  .yaml-dash   { color: var(--muted); }
+
+  .download-row {
+    padding: .75rem 1rem;
+    border-top: 1px solid var(--border);
+    display: flex; gap: .5rem;
+  }
+
+  /* Canvas for builder */
+  .builder-canvas-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  /* ── Features / Architecture ──────────────────────────────────────── */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .arch-item {
+    background: var(--bg2);
+    padding: 1.5rem;
+    transition: background .2s;
+  }
+  .arch-item:hover { background: var(--bg3); }
+
+  .arch-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--dim);
+    margin-bottom: .8rem;
+    letter-spacing: .1em;
+  }
+
+  .arch-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: .4rem;
+  }
+
+  .arch-desc {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── Footer ───────────────────────────────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+  }
+
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+
+  /* ── Animations & micro-interactions ─────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero { animation: fadeUp .5s ease both; }
+  .hero-eyebrow { animation: fadeUp .5s .05s ease both; }
+  .hero h1      { animation: fadeUp .5s .1s ease both; }
+  .hero-sub     { animation: fadeUp .5s .15s ease both; }
+  .hero-code    { animation: fadeUp .5s .2s ease both; }
+  .hero-actions { animation: fadeUp .5s .25s ease both; }
+
+  /* ── Scrollbar ────────────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── Responsive ───────────────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .sim-layout { grid-template-columns: 1fr; }
+    .builder-layout { grid-template-columns: 1fr; }
+    .sim-layout > .panel:first-child,
+    .sim-layout > .panel:last-child { display: none; }
+  }
+
+  /* Toggle switch for walking */
+  .toggle-wrap {
+    display: flex; align-items: center; gap: .5rem;
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+
+  .toggle {
+    position: relative; width: 36px; height: 20px;
+    background: var(--border2);
+    border-radius: 10px; cursor: pointer;
+    transition: background .2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute; top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: #fff; border-radius: 50%;
+    transition: transform .2s;
+  }
+  .toggle.on::after { transform: translateX(16px); }
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────────────────────── -->
+<nav>
+  <span class="nav-logo">◈ RLMF</span>
+  <ul class="nav-links">
+    <li><a href="#simulator" class="active">Simulator</a></li>
+    <li><a href="#builder">Builder</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+  </ul>
+  <span class="nav-badge">v0.1.0</span>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────────────────────────── -->
+<div class="hero">
+  <p class="hero-eyebrow">Robot Locomotion & Morphology Framework</p>
+  <h1>One API.<br><em>Any morphology.</em></h1>
+  <p class="hero-sub">
+    Define any legged robot in YAML, then call <code style="font-family:var(--mono);color:var(--green)">robot.walk()</code>.
+    The framework handles gaits, kinematics, balance, and motor control — regardless of how many legs it has.
+  </p>
+  <div class="hero-code">
+    <span class="cm"># identical API — 4-leg, 6-leg, 8-leg, 12-leg</span><br>
+    <span class="kw">from</span> rlmf <span class="kw">import</span> Robot<br><br>
+    robot = Robot.<span class="fn">load</span>(<span class="str">"hexapod.yaml"</span>)<br>
+    robot.<span class="fn">walk</span>()<br>
+    robot.<span class="fn">turn_left</span>(45)<br>
+    robot.<span class="fn">climb</span>()
+  </div>
+  <div class="hero-actions">
+    <a href="#simulator" class="btn btn-primary">↓ Try Simulator</a>
+    <a href="#builder"   class="btn btn-ghost">Build Custom Robot</a>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ── Simulator ──────────────────────────────────────────────────────────── -->
+<section id="simulator">
+  <div class="section-label">Live Simulator</div>
+  <h2 class="section-title">Visualize locomotion</h2>
+  <p class="section-sub">Select a robot morphology, choose a gait pattern, and trigger behaviors. The support polygon and center of mass update in real time.</p>
+
+  <div class="sim-layout">
+    <!-- Left panel: robot selector + gaits -->
+    <div style="display:flex;flex-direction:column;gap:.75rem">
+      <div class="panel">
+        <div class="panel-header">
+          <span>Morphology</span>
+          <div class="dot dot-green"></div>
+        </div>
+        <div class="robot-list" id="robotList">
+          <div class="robot-item active" data-robot="hexapod" onclick="selectRobot('hexapod',this)">
+            <span class="robot-emoji">🦟</span>
+            <div class="robot-info">
+              <div class="robot-name">Hexapod</div>
+              <div class="robot-meta">6 legs · 18 DOF</div>
+            </div>
+          </div>
+          <div class="robot-item" data-robot="spider" onclick="selectRobot('spider',this)">
+            <span class="robot-emoji">🕷️</span>
+            <div class="robot-info">
+              <div class="robot-name">SpiderBot</div>
+              <div class="robot-meta">8 legs · 24 DOF</div>
+            </div>
+          </div>
+          <div class="robot-item" data-robot="quadruped" onclick="selectRobot('quadruped',this)">
+            <span class="robot-emoji">🐕</span>
+            <div class="robot-info">
+              <div class="robot-name">QuadBot</div>
+              <div class="robot-meta">4 legs · 12 DOF</div>
+            </div>
+          </div>
+          <div class="robot-item" data-robot="centipede" onclick="selectRobot('centipede',this)">
+            <span class="robot-emoji">🐛</span>
+            <div class="robot-info">
+              <div class="robot-name">CentipedeBot</div>
+              <div class="robot-meta">12 legs · 24 DOF</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><span>Gait Pattern</span></div>
+        <div class="gait-grid">
+          <button class="gait-btn active" onclick="setGait('tripod',this)">Tripod</button>
+          <button class="gait-btn" onclick="setGait('wave',this)">Wave</button>
+          <button class="gait-btn" onclick="setGait('ripple',this)">Ripple</button>
+          <button class="gait-btn" onclick="setGait('trot',this)">Trot</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><span>Speed</span></div>
+        <div style="padding:.75rem 1rem;">
+          <div class="field">
+            <input type="range" min="0.3" max="3" step="0.1" value="1" id="speedSlider" oninput="setSpeed(this.value)">
+            <div class="range-labels"><span>slow</span><span id="speedVal">1.0×</span><span>fast</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Centre: canvas -->
+    <div>
+      <div class="canvas-wrap">
+        <div class="canvas-toolbar">
+          <div class="canvas-status">
+            <div class="status-pulse" id="statusPulse"></div>
+            <span id="statusText">idle</span>
+          </div>
+          <div class="toggle-wrap">
+            <span>Animate</span>
+            <div class="toggle" id="animToggle" onclick="toggleAnim()"></div>
+          </div>
+        </div>
+        <canvas id="simCanvas" height="360"></canvas>
+      </div>
+
+      <!-- Actions row below canvas -->
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin-top:.75rem;">
+        <button class="action-btn" onclick="doAction('walk')"><span class="action-icon">▶</span> walk()</button>
+        <button class="action-btn" onclick="doAction('turn_left')"><span class="action-icon">↺</span> left()</button>
+        <button class="action-btn" onclick="doAction('turn_right')"><span class="action-icon">↻</span> right()</button>
+        <button class="action-btn" onclick="doAction('climb')"><span class="action-icon">↑</span> climb()</button>
+        <button class="action-btn" onclick="doAction('stop')"><span class="action-icon">■</span> stop()</button>
+      </div>
+
+      <!-- Log -->
+      <div class="log-panel" style="margin-top:.75rem">
+        <div class="panel-header"><span>Console</span></div>
+        <div class="log-body" id="simLog">
+          <div class="log-line"><span class="log-ts">init</span><span class="log-msg">RLMF <span class="log-ok">v0.1.0</span> ready</span></div>
+          <div class="log-line"><span class="log-ts">mdl</span><span class="log-msg">Hexapod loaded — 6 limbs, 18 DOF, tripod gait selected</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel: metrics -->
+    <div>
+      <div class="panel">
+        <div class="panel-header"><span>Topology</span></div>
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <div class="metric-label">Family</div>
+            <div class="metric-value" id="mFamily" style="font-size:15px;line-height:1.3">hexapod</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Limbs</div>
+            <div class="metric-value" id="mLimbs">6</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Total DOF</div>
+            <div class="metric-value" id="mDOF">18</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Mass</div>
+            <div class="metric-value" id="mMass">1.2 <span class="metric-unit">kg</span></div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Stability</div>
+            <div class="metric-value" id="mStab" style="font-size:13px">stable</div>
+            <div class="stability-bar"><div class="stability-fill" id="stabFill" style="width:82%;background:var(--green)"></div></div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Gait Duty</div>
+            <div class="metric-value" id="mDuty">50 <span class="metric-unit">%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Builder ─────────────────────────────────────────────────────────────── -->
+<section id="builder">
+  <div class="section-label">Custom Builder</div>
+  <h2 class="section-title">Design your robot</h2>
+  <p class="section-sub">Configure morphology, joint limits, segment lengths and body dimensions. The YAML definition and live visualization update instantly.</p>
+
+  <div class="builder-layout">
+    <!-- Form -->
+    <div class="builder-form">
+
+      <!-- Identity -->
+      <div class="form-card">
+        <div class="form-card-header">Identity</div>
+        <div class="form-body">
+          <div class="field">
+            <label>Robot name</label>
+            <input type="text" id="bName" value="MyBot" oninput="buildRobot()">
+          </div>
+          <div class="field">
+            <label>Number of legs</label>
+            <input type="range" min="2" max="16" step="2" value="6" id="bLegs" oninput="buildRobot(); document.getElementById('bLegsVal').textContent=this.value">
+            <div class="range-labels"><span>2</span><span id="bLegsVal">6</span><span>16</span></div>
+          </div>
+          <div class="field">
+            <label>Mass (kg)</label>
+            <input type="number" id="bMass" value="1.2" min="0.1" max="100" step="0.1" oninput="buildRobot()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="form-card">
+        <div class="form-card-header">Body Dimensions</div>
+        <div class="form-body">
+          <div class="field-row">
+            <div class="field">
+              <label>Length (m)</label>
+              <input type="number" id="bLength" value="0.30" min="0.05" max="2" step="0.01" oninput="buildRobot()">
+            </div>
+            <div class="field">
+              <label>Width (m)</label>
+              <input type="number" id="bWidth" value="0.18" min="0.05" max="2" step="0.01" oninput="buildRobot()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Height (m)</label>
+            <input type="number" id="bHeight" value="0.09" min="0.02" max="1" step="0.01" oninput="buildRobot()">
+          </div>
+          <div class="field">
+            <label>Body segments</label>
+            <input type="text" id="bSegments" value="thorax" placeholder="thorax, abdomen, ..." oninput="buildRobot()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Joints -->
+      <div class="form-card">
+        <div class="form-card-header">Joints per Leg</div>
+        <div class="form-body">
+          <div class="joint-list" id="jointList"></div>
+          <button class="add-joint-btn" onclick="addJoint()">+ Add joint</button>
+        </div>
+      </div>
+
+      <!-- Segment lengths -->
+      <div class="form-card">
+        <div class="form-card-header">Segment Lengths (m)</div>
+        <div class="form-body">
+          <div id="segFields"></div>
+          <p style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:.25rem">One value per joint, space-separated</p>
+        </div>
+      </div>
+
+      <!-- Gait preview select -->
+      <div class="form-card">
+        <div class="form-card-header">Preview Gait</div>
+        <div class="gait-grid" style="padding:.5rem">
+          <button class="gait-btn active" onclick="setBGait('tripod',this)">Tripod</button>
+          <button class="gait-btn" onclick="setBGait('wave',this)">Wave</button>
+          <button class="gait-btn" onclick="setBGait('ripple',this)">Ripple</button>
+          <button class="gait-btn" onclick="setBGait('trot',this)">Trot</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Preview -->
+    <div class="builder-preview">
+
+      <!-- Live canvas -->
+      <div class="builder-canvas-wrap">
+        <div class="canvas-toolbar">
+          <div class="canvas-status">
+            <div class="status-pulse alive"></div>
+            <span id="bStatusText">live preview</span>
+          </div>
+          <div class="toggle-wrap">
+            <span>Animate</span>
+            <div class="toggle on" id="bAnimToggle" onclick="toggleBuildAnim()"></div>
+          </div>
+        </div>
+        <canvas id="buildCanvas" height="300"></canvas>
+      </div>
+
+      <!-- YAML output -->
+      <div class="yaml-card">
+        <div class="yaml-header">
+          <span class="yaml-title">Generated YAML</span>
+          <div style="display:flex;gap:.4rem">
+            <button class="btn btn-ghost" style="padding:.4rem .8rem;font-size:10px" onclick="copyYaml()">Copy</button>
+          </div>
+        </div>
+        <pre id="yamlOutput"></pre>
+        <div class="download-row">
+          <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="downloadYaml()">⬇ Download .yaml</button>
+          <button class="btn btn-ghost" style="padding:.6rem 1rem" onclick="loadIntoSim()">Load in Simulator →</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Architecture ───────────────────────────────────────────────────────── -->
+<section id="architecture">
+  <div class="section-label">Architecture</div>
+  <h2 class="section-title">Five-layer stack</h2>
+  <p class="section-sub">Each layer is independently swappable. Bring your own hardware driver, gait, or kinematics solver.</p>
+
+  <div class="arch-grid">
+    <div class="arch-item">
+      <div class="arch-num">01</div>
+      <div class="arch-title">MDL Parser</div>
+      <div class="arch-desc">YAML → RobotModel.<br>Joints, limbs, topology, mass.</div>
+    </div>
+    <div class="arch-item">
+      <div class="arch-num">02</div>
+      <div class="arch-title">Kinematics</div>
+      <div class="arch-desc">Analytical 2-link IK + FK.<br>Per-limb, not per-robot.</div>
+    </div>
+    <div class="arch-item">
+      <div class="arch-num">03</div>
+      <div class="arch-title">Gait Engine</div>
+      <div class="arch-desc">Tripod · Wave · Ripple · Trot.<br>GaitFrame sequences.</div>
+    </div>
+    <div class="arch-item">
+      <div class="arch-num">04</div>
+      <div class="arch-title">Balance</div>
+      <div class="arch-desc">Convex hull · CoM projection.<br>Stability margin + tip risk.</div>
+    </div>
+    <div class="arch-item">
+      <div class="arch-num">05</div>
+      <div class="arch-title">Motor Layer</div>
+      <div class="arch-desc">SimDriver · PCA9685 · PWM.<br>Swap without touching robot.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>rlmf — Robot Locomotion & Morphology Framework</span>
+  <span>MIT License · <a href="https://pypi.org/project/rlmf">pip install rlmf</a></span>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════════════════════ */
+const ROBOTS = {
+  hexapod:   { name:'Hexapod',     emoji:'🦟', limbs:6,  dof:18, family:'hexapod',   mass:1.2,  color:'#1de9a0', bodyL:0.30, bodyW:0.18 },
+  spider:    { name:'SpiderBot',   emoji:'🕷️', limbs:8,  dof:24, family:'octopod',   mass:0.8,  color:'#a06af8', bodyL:0.25, bodyW:0.20 },
+  quadruped: { name:'QuadBot',     emoji:'🐕', limbs:4,  dof:12, family:'quadruped', mass:12,   color:'#f5a623', bodyL:0.35, bodyW:0.20 },
+  centipede: { name:'CentipedeBot',emoji:'🐛', limbs:12, dof:24, family:'12-limbed', mass:0.5,  color:'#0dd8e0', bodyL:0.80, bodyW:0.10 },
+};
+
+const GAITS = {
+  tripod: { duty:0.50, groups:2 },
+  wave:   { duty:0.83, groups:1 },
+  ripple: { duty:0.67, groups:3 },
+  trot:   { duty:0.50, groups:2, diagonal:true },
+};
+
+let simRobot   = 'hexapod';
+let simGait    = 'tripod';
+let simAnim    = false;
+let simFrame   = 0;
+let simSpeed   = 1.0;
+let simRaf     = null;
+let simHeading = 0;
+
+let bGait      = 'tripod';
+let bAnim      = true;
+let bFrame     = 0;
+let bRaf       = null;
+
+/* ═══════════════════════════════════════════════════════════════
+   SIMULATOR
+═══════════════════════════════════════════════════════════════ */
+const simCanvas = document.getElementById('simCanvas');
+const simCtx    = simCanvas.getContext('2d');
+
+function resizeSim() {
+  const w = simCanvas.parentElement.clientWidth;
+  simCanvas.width  = w * devicePixelRatio;
+  simCanvas.height = 360 * devicePixelRatio;
+  simCanvas.style.height = '360px';
+}
+
+function selectRobot(id, el) {
+  simRobot = id;
+  const cfg = ROBOTS[id];
+  document.querySelectorAll('#robotList .robot-item').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  simHeading = 0;
+  updateMetrics();
+  simLog(`Robot.load("${id}.yaml") → ${cfg.name}, ${cfg.limbs} limbs, ${cfg.dof} DOF`, true);
+}
+
+function setGait(g, el) {
+  simGait = g;
+  document.querySelectorAll('.sim-layout .gait-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const duty = Math.round(GAITS[g].duty * 100);
+  document.getElementById('mDuty').innerHTML = `${duty} <span class="metric-unit">%</span>`;
+  const margin = duty;
+  const fill = document.getElementById('stabFill');
+  fill.style.width = duty + '%';
+  fill.style.background = duty > 70 ? 'var(--green)' : duty > 55 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('mStab').textContent = duty > 70 ? 'stable' : duty > 55 ? 'marginal' : 'low';
+  simLog(`gait_engine.select("${g}") — duty factor ${duty}%`);
+}
+
+function setSpeed(v) {
+  simSpeed = parseFloat(v);
+  document.getElementById('speedVal').textContent = parseFloat(v).toFixed(1) + '×';
+}
+
+function toggleAnim() {
+  simAnim = !simAnim;
+  const t = document.getElementById('animToggle');
+  t.classList.toggle('on', simAnim);
+  const p = document.getElementById('statusPulse');
+  p.classList.toggle('alive', simAnim);
+  document.getElementById('statusText').textContent = simAnim ? 'animating' : 'idle';
+}
+
+function doAction(a) {
+  const cfg = ROBOTS[simRobot];
+  switch(a) {
+    case 'walk':
+      if (!simAnim) { simAnim = true; document.getElementById('animToggle').classList.add('on'); document.getElementById('statusPulse').classList.add('alive'); document.getElementById('statusText').textContent = 'animating'; }
+      simLog(`robot.walk() → ${simGait} gait`, true);
+      break;
+    case 'turn_left':
+      simHeading -= Math.PI/4;
+      simLog(`robot.turn_left(45) → heading ${Math.round(-simHeading*180/Math.PI)}°`, true);
+      break;
+    case 'turn_right':
+      simHeading += Math.PI/4;
+      simLog(`robot.turn_right(45) → heading ${Math.round(simHeading*180/Math.PI)}°`, true);
+      break;
+    case 'climb':
+      if (!simAnim) { simAnim = true; document.getElementById('animToggle').classList.add('on'); document.getElementById('statusPulse').classList.add('alive'); document.getElementById('statusText').textContent = 'animating'; }
+      const wBtns = document.querySelectorAll('.sim-layout .gait-btn');
+      wBtns.forEach(b=>b.classList.toggle('active', b.textContent.toLowerCase()==='wave'));
+      simGait = 'wave';
+      document.getElementById('mDuty').innerHTML = '83 <span class="metric-unit">%</span>';
+      const f = document.getElementById('stabFill');
+      f.style.width = '83%'; f.style.background = 'var(--green)';
+      simLog(`robot.climb() → wave gait (83% duty, max stability)`, true);
+      break;
+    case 'stop':
+      simAnim = false;
+      simHeading = 0;
+      document.getElementById('animToggle').classList.remove('on');
+      document.getElementById('statusPulse').classList.remove('alive');
+      document.getElementById('statusText').textContent = 'idle';
+      simLog(`robot.stop() → neutral stance`, true);
+      break;
+  }
+}
+
+function updateMetrics() {
+  const cfg = ROBOTS[simRobot];
+  document.getElementById('mFamily').textContent = cfg.family;
+  document.getElementById('mLimbs').textContent  = cfg.limbs;
+  document.getElementById('mDOF').textContent    = cfg.dof;
+  document.getElementById('mMass').innerHTML     = cfg.mass + ' <span class="metric-unit">kg</span>';
+  const duty = Math.round(GAITS[simGait].duty * 100);
+  document.getElementById('mDuty').innerHTML     = duty + ' <span class="metric-unit">%</span>';
+  const fill = document.getElementById('stabFill');
+  fill.style.width = duty + '%';
+  fill.style.background = duty > 70 ? 'var(--green)' : duty > 55 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('mStab').textContent = duty > 70 ? 'stable' : duty > 55 ? 'marginal' : 'low';
+}
+
+function simLog(msg, ok=false) {
+  const box = document.getElementById('simLog');
+  const ts  = new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-ts">${ts}</span><span class="log-msg">${msg}${ok?` <span class="log-ok">✓</span>`:''}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (box.children.length > 50) box.removeChild(box.firstChild);
+}
+
+/* ── Renderer ─────────────────────────────────────────────────────────────── */
+function drawRobot(ctx, W, H, cfg, n, phase, gaitName, heading, color, bodyW_ratio, bodyH_ratio) {
+  const scale = Math.min(W, H) / (devicePixelRatio * 8.5);
+  const cx = W / 2;
+  const cy = H / 2;
+  const bW  = scale * (bodyW_ratio || 0.9);
+  const bH  = scale * (bodyH_ratio || 0.5);
+  const g   = GAITS[gaitName] || GAITS.tripod;
+
+  const isDiag = gaitName === 'trot';
+  const legLen1 = scale * 0.5;
+  const legLen2 = scale * 0.52;
+
+  // Support polygon
+  const stanceFeet = [];
+  for (let i = 0; i < n; i++) {
+    const ang = (2*Math.PI*i/n) - Math.PI/2 + heading;
+    let lp;
+    if (gaitName==='tripod') lp = (phase + (i%2===0?0:0.5))%1;
+    else if (gaitName==='wave') lp = (phase + i/n)%1;
+    else if (gaitName==='ripple') lp = (phase + (i%3)/3)%1;
+    else lp = (phase + ((i===0||i===n-1)?0:0.5))%1;
+    if (lp <= g.duty) {
+      const st = 0.5 - (lp/g.duty)*0.4;
+      const fx = cx + Math.cos(ang)*(bW*0.52 + legLen1 + legLen2 + st*scale*0.4);
+      const fy = cy + Math.sin(ang)*(bH*0.52 + legLen1 + legLen2 + st*scale*0.4);
+      stanceFeet.push([fx,fy]);
+    }
+  }
+
+  if (stanceFeet.length >= 3) {
+    ctx.save();
+    ctx.strokeStyle = color + '55';
+    ctx.fillStyle   = color + '14';
+    ctx.lineWidth   = 1;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.moveTo(stanceFeet[0][0], stanceFeet[0][1]);
+    stanceFeet.forEach(p => ctx.lineTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Legs
+  for (let i = 0; i < n; i++) {
+    const ang = (2*Math.PI*i/n) - Math.PI/2 + heading;
+    const mx = cx + Math.cos(ang)*bW*0.52;
+    const my = cy + Math.sin(ang)*bH*0.52;
+
+    let lp;
+    if (gaitName==='tripod') lp = (phase + (i%2===0?0:0.5))%1;
+    else if (gaitName==='wave') lp = (phase + i/n)%1;
+    else if (gaitName==='ripple') lp = (phase + (i%3)/3)%1;
+    else lp = (phase + ((i===0||i===n-1)?0:0.5))%1;
+
+    const sf   = 1 - g.duty;
+    const isSw = lp > g.duty;
+    const swT  = isSw ? (lp - g.duty)/sf : 0;
+    const lift  = isSw ? Math.sin(Math.PI*swT) * scale * 0.28 : 0;
+    const stepX = (isSw ? (swT-0.5)*0.4 : (0.5-(lp/g.duty))*0.4)*scale;
+
+    const kx = mx + Math.cos(ang)*(legLen1 + stepX*0.5);
+    const ky = my + Math.sin(ang)*(legLen1 + stepX*0.5) - lift*0.5;
+    const fx = kx + Math.cos(ang)*(legLen2 + stepX*0.5);
+    const fy = ky + Math.sin(ang)*(legLen2 + stepX*0.5) - lift*0.5;
+
+    ctx.strokeStyle = isSw ? color : '#4a4860';
+    ctx.lineWidth   = devicePixelRatio * 2.5;
+    ctx.lineCap     = 'round';
+    ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(kx,ky); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(kx,ky); ctx.lineTo(fx,fy); ctx.stroke();
+
+    ctx.fillStyle = isSw ? color : '#4a4860';
+    ctx.beginPath(); ctx.arc(fx,fy, devicePixelRatio*(isSw?2.5:2), 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#2a2a35';
+    ctx.beginPath(); ctx.arc(kx,ky, devicePixelRatio*1.5, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Body
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(heading);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, bH*0.4, bW*0.6, bH*0.18, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Main body fill
+  ctx.fillStyle   = '#1e1e24';
+  ctx.strokeStyle = '#38383f';
+  ctx.lineWidth   = devicePixelRatio * 0.8;
+  ctx.beginPath();
+  ctx.ellipse(bW*0.1, 0, bW*0.38, bH*0.38, 0, 0, Math.PI*2);
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(-bW*0.18, 0, bW*0.28, bH*0.3, 0, 0, Math.PI*2);
+  ctx.fill(); ctx.stroke();
+
+  // Accent stripe
+  ctx.strokeStyle = color + 'cc';
+  ctx.lineWidth   = devicePixelRatio * 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-bW*0.32, 0);
+  ctx.lineTo(bW*0.3, 0);
+  ctx.stroke();
+
+  // Eyes
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(-bW*0.38, -bH*0.1, devicePixelRatio*3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-bW*0.38,  bH*0.1, devicePixelRatio*3, 0, Math.PI*2); ctx.fill();
+
+  // CoM dot
+  ctx.fillStyle = color + 'bb';
+  ctx.beginPath(); ctx.arc(0,0, devicePixelRatio*4, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = devicePixelRatio;
+  ctx.beginPath(); ctx.arc(0,0, devicePixelRatio*8, 0, Math.PI*2); ctx.stroke();
+
+  ctx.restore();
+
+  // Heading arrow
+  if (Math.abs(heading) > 0.02) {
+    const aLen = 28 * devicePixelRatio;
+    ctx.strokeStyle = color + '88';
+    ctx.lineWidth   = devicePixelRatio;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(heading-Math.PI/2)*aLen, cy + Math.sin(heading-Math.PI/2)*aLen);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function drawSim() {
+  const W = simCanvas.width, H = simCanvas.height;
+  simCtx.clearRect(0,0,W,H);
+
+  // Grid
+  simCtx.strokeStyle = 'rgba(124,92,252,0.04)';
+  simCtx.lineWidth = 1;
+  const step = 28 * devicePixelRatio;
+  for(let x=0;x<W;x+=step){simCtx.beginPath();simCtx.moveTo(x,0);simCtx.lineTo(x,H);simCtx.stroke();}
+  for(let y=0;y<H;y+=step){simCtx.beginPath();simCtx.moveTo(0,y);simCtx.lineTo(W,y);simCtx.stroke();}
+
+  const cfg = ROBOTS[simRobot];
+  const phase = (simFrame / 120) % 1;
+  const bRatio = cfg.bodyL / 0.30;
+
+  drawRobot(simCtx, W, H, cfg, cfg.limbs, phase, simGait, simHeading, cfg.color, 0.9*bRatio, 0.5);
+
+  // Label
+  simCtx.fillStyle = '#4a4860';
+  simCtx.font = `${11*devicePixelRatio}px 'Space Mono', monospace`;
+  simCtx.textAlign = 'left';
+  simCtx.fillText(simGait + ' · ' + (simAnim?'walking':'idle'), 12*devicePixelRatio, 22*devicePixelRatio);
+
+  simCtx.textAlign = 'right';
+  simCtx.fillStyle = '#7a7890';
+  simCtx.fillText(cfg.name, (W - 12*devicePixelRatio), 22*devicePixelRatio);
+
+  if (simAnim) simFrame += simSpeed;
+  simRaf = requestAnimationFrame(drawSim);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BUILDER
+═══════════════════════════════════════════════════════════════ */
+const buildCanvas = document.getElementById('buildCanvas');
+const buildCtx    = buildCanvas.getContext('2d');
+
+let joints = [
+  { name:'hip',   min:-90, max:90  },
+  { name:'knee',  min:0,   max:120 },
+  { name:'ankle', min:-45, max:45  },
+];
+let segLengths = [0.07, 0.12, 0.10];
+
+function resizeBuild() {
+  const w = buildCanvas.parentElement.clientWidth;
+  buildCanvas.width  = w * devicePixelRatio;
+  buildCanvas.height = 300 * devicePixelRatio;
+  buildCanvas.style.height = '300px';
+}
+
+function renderJointList() {
+  const list = document.getElementById('jointList');
+  list.innerHTML = '';
+  joints.forEach((j, i) => {
+    list.innerHTML += `
+    <div class="joint-row">
+      <div class="joint-row-head">
+        <span>${j.name}</span>
+        <button class="remove-btn" onclick="removeJoint(${i})" title="Remove">×</button>
+      </div>
+      <div class="joint-ranges">
+        <div class="field">
+          <label>Min (°)</label>
+          <input type="number" value="${j.min}" step="5" oninput="updateJoint(${i},'min',this.value)">
+        </div>
+        <div class="field">
+          <label>Max (°)</label>
+          <input type="number" value="${j.max}" step="5" oninput="updateJoint(${i},'max',this.value)">
+        </div>
+      </div>
+      <div class="field" style="margin-top:.4rem">
+        <label>Joint name</label>
+        <input type="text" value="${j.name}" oninput="updateJoint(${i},'name',this.value)">
+      </div>
+    </div>`;
+  });
+
+  // Segment lengths
+  const sf = document.getElementById('segFields');
+  sf.innerHTML = joints.map((j,i) => `
+    <div class="field-row" style="margin-bottom:.4rem">
+      <div class="field">
+        <label>${j.name} segment (m)</label>
+        <input type="number" value="${(segLengths[i]||0.10).toFixed(3)}" step="0.005" min="0.01" max="0.5"
+          oninput="updateSegLen(${i},this.value)">
+      </div>
+    </div>`).join('');
+}
+
+function addJoint() {
+  const names = ['hip','knee','ankle','wrist','elbow','shoulder','toe','heel'];
+  const n = names[joints.length % names.length] + (joints.length >= names.length ? `_${Math.floor(joints.length/names.length)}` : '');
+  joints.push({ name:n, min:-90, max:90 });
+  segLengths.push(0.10);
+  renderJointList();
+  buildRobot();
+}
+
+function removeJoint(i) {
+  if (joints.length <= 1) return;
+  joints.splice(i,1);
+  segLengths.splice(i,1);
+  renderJointList();
+  buildRobot();
+}
+
+function updateJoint(i, key, val) {
+  if (key === 'name') joints[i].name = val;
+  else joints[i][key] = parseFloat(val)||0;
+  buildRobot();
+}
+
+function updateSegLen(i, val) {
+  segLengths[i] = parseFloat(val)||0.10;
+  buildRobot();
+}
+
+function setBGait(g, el) {
+  bGait = g;
+  document.querySelectorAll('.builder-form .gait-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleBuildAnim() {
+  bAnim = !bAnim;
+  document.getElementById('bAnimToggle').classList.toggle('on', bAnim);
+}
+
+/* ── YAML generator ──────────────────────────────────────────────────────── */
+function generateYaml() {
+  const name    = document.getElementById('bName').value || 'MyBot';
+  const legs    = parseInt(document.getElementById('bLegs').value) || 6;
+  const mass    = parseFloat(document.getElementById('bMass').value) || 1.0;
+  const length  = parseFloat(document.getElementById('bLength').value) || 0.30;
+  const width   = parseFloat(document.getElementById('bWidth').value) || 0.18;
+  const height  = parseFloat(document.getElementById('bHeight').value) || 0.09;
+  const segsRaw = document.getElementById('bSegments').value || 'body';
+  const segs    = segsRaw.split(',').map(s=>s.trim()).filter(Boolean);
+
+  const segLenStr = segLengths.slice(0, joints.length).map(v=>v.toFixed(3)).join(', ');
+
+  let yaml = `name: ${name}\n`;
+  yaml += `body:\n`;
+  yaml += `  segments:\n`;
+  segs.forEach(s => yaml += `    - ${s}\n`);
+  yaml += `  length: ${length.toFixed(2)}\n`;
+  yaml += `  width: ${width.toFixed(2)}\n`;
+  yaml += `  height: ${height.toFixed(2)}\n`;
+  yaml += `limbs:\n`;
+  yaml += `  - type: leg\n`;
+  yaml += `    count: ${legs}\n`;
+  yaml += `    joints:\n`;
+  joints.forEach(j => {
+    yaml += `      ${j.name}:\n`;
+    yaml += `        min: ${j.min}\n`;
+    yaml += `        max: ${j.max}\n`;
+  });
+  yaml += `    segment_lengths: [${segLenStr}]\n`;
+  yaml += `physics:\n`;
+  yaml += `  mass: ${mass}kg\n`;
+
+  return yaml;
+}
+
+function highlightYaml(raw) {
+  return raw
+    .replace(/^(name|body|limbs|segments|length|width|height|count|joints|type|min|max|segment_lengths|physics|mass):/gm,
+             '<span class="yaml-key">$1</span>:')
+    .replace(/^  (- \w[\w_]*)$/gm, '  <span class="yaml-dash">$1</span>')
+    .replace(/:\s*(-?\d[\d.]*(?:kg)?)\s*$/gm, ': <span class="yaml-num">$1</span>')
+    .replace(/:\s*([A-Za-z][\w\s]*)$/gm, ': <span class="yaml-str">$1</span>')
+    .replace(/\[([^\]]+)\]/g, '[<span class="yaml-num">$1</span>]');
+}
+
+function buildRobot() {
+  const yaml = generateYaml();
+  document.getElementById('yamlOutput').innerHTML = highlightYaml(yaml);
+}
+
+function copyYaml() {
+  navigator.clipboard.writeText(generateYaml()).then(() => {
+    const btn = document.querySelector('.yaml-header button');
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(()=>btn.textContent=orig, 1500);
+  });
+}
+
+function downloadYaml() {
+  const name = (document.getElementById('bName').value||'mybot').toLowerCase().replace(/\s+/g,'-');
+  const blob = new Blob([generateYaml()], {type:'text/yaml'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = `${name}.yaml`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function loadIntoSim() {
+  // Create a custom robot entry from builder config and load it in simulator
+  const n    = parseInt(document.getElementById('bLegs').value)||6;
+  const mass = parseFloat(document.getElementById('bMass').value)||1.0;
+  const name = document.getElementById('bName').value||'CustomBot';
+
+  const families = {2:'biped',3:'triped',4:'quadruped',6:'hexapod',8:'octopod'};
+  const family   = families[n] || `${n}-limbed`;
+  const dof      = n * joints.length;
+  const colors   = ['#1de9a0','#a06af8','#f5a623','#0dd8e0','#ff5f6d','#7c5cfc'];
+  const color    = colors[n % colors.length];
+  const bL       = parseFloat(document.getElementById('bLength').value)||0.30;
+  const bW       = parseFloat(document.getElementById('bWidth').value)||0.18;
+
+  // Inject custom robot into ROBOTS
+  ROBOTS['custom'] = { name, emoji:'⚙️', limbs:n, dof, family, mass, color,
+                       bodyL:bL, bodyW:bW };
+
+  // Add to robot list if not there
+  let customItem = document.querySelector('[data-robot="custom"]');
+  if (!customItem) {
+    customItem = document.createElement('div');
+    customItem.className = 'robot-item';
+    customItem.dataset.robot = 'custom';
+    customItem.onclick = function(){ selectRobot('custom',this); };
+    document.getElementById('robotList').appendChild(customItem);
+  }
+  customItem.innerHTML = `<span class="robot-emoji">⚙️</span>
+    <div class="robot-info">
+      <div class="robot-name">${name}</div>
+      <div class="robot-meta">${n} legs · ${dof} DOF</div>
+    </div>`;
+
+  document.querySelectorAll('#robotList .robot-item').forEach(b=>b.classList.remove('active'));
+  customItem.classList.add('active');
+  simRobot = 'custom';
+  simHeading = 0;
+  updateMetrics();
+  simLog(`Custom robot "${name}" loaded from builder → ${n} legs, ${dof} DOF`, true);
+
+  // Scroll to simulator
+  document.getElementById('simulator').scrollIntoView({behavior:'smooth'});
+}
+
+/* ── Builder renderer ─────────────────────────────────────────────────────── */
+function drawBuild() {
+  const W = buildCanvas.width, H = buildCanvas.height;
+  buildCtx.clearRect(0,0,W,H);
+
+  // Grid
+  buildCtx.strokeStyle = 'rgba(124,92,252,0.04)';
+  buildCtx.lineWidth = 1;
+  const step = 24 * devicePixelRatio;
+  for(let x=0;x<W;x+=step){buildCtx.beginPath();buildCtx.moveTo(x,0);buildCtx.lineTo(x,H);buildCtx.stroke();}
+  for(let y=0;y<H;y+=step){buildCtx.beginPath();buildCtx.moveTo(0,y);buildCtx.lineTo(W,y);buildCtx.stroke();}
+
+  const n     = parseInt(document.getElementById('bLegs').value)||6;
+  const bLraw = parseFloat(document.getElementById('bLength').value)||0.30;
+  const bWraw = parseFloat(document.getElementById('bWidth').value)||0.18;
+  const bRatioL = bLraw / 0.30;
+  const bRatioW = bWraw / 0.18;
+  const phase = bAnim ? (bFrame / 100) % 1 : 0;
+
+  const colors = ['#1de9a0','#a06af8','#f5a623','#0dd8e0','#ff5f6d','#7c5cfc'];
+  const color  = colors[n % colors.length];
+
+  // Compute a pseudo-config for drawing
+  const pseudoCfg = { name:'Custom', color };
+  drawRobot(buildCtx, W, H, pseudoCfg, n, phase, bGait, 0, color, 0.9*bRatioL, 0.5*bRatioW);
+
+  // Overlay: joint count label
+  buildCtx.fillStyle = '#4a4860';
+  buildCtx.font = `${10*devicePixelRatio}px 'Space Mono', monospace`;
+  buildCtx.textAlign = 'left';
+  buildCtx.fillText(`${n} legs · ${joints.length} joints/leg · ${n*joints.length} DOF`, 12*devicePixelRatio, 22*devicePixelRatio);
+  buildCtx.textAlign = 'right';
+  buildCtx.fillStyle = color + '88';
+  buildCtx.fillText(bGait, W - 12*devicePixelRatio, 22*devicePixelRatio);
+
+  if (bAnim) bFrame++;
+  bRaf = requestAnimationFrame(drawBuild);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NAV HIGHLIGHT
+═══════════════════════════════════════════════════════════════ */
+const sections = ['simulator','builder','architecture'];
+const navLinks = document.querySelectorAll('.nav-links a');
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#'+e.target.id));
+    }
+  });
+}, { threshold: .3 });
+
+sections.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) io.observe(el);
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════ */
+function init() {
+  resizeSim();
+  resizeBuild();
+  renderJointList();
+  buildRobot();
+  drawSim();
+  drawBuild();
+
+  window.addEventListener('resize', () => {
+    resizeSim();
+    resizeBuild();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
